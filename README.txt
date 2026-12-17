@@ -1,6 +1,5 @@
-MANGA WORLD v0.1.14 - Advanced Manga Graphics & Walking Slide
-Base: v0.1.13c (user accepted; minor walking snag reported).
-Replace index.html, world3d.mjs and README.txt in the existing GitHub repository. No Worker changes.
-Graphics: balanced default; low disables shadow, texture, fog and animation; high increases shadow resolution and DPR. In color/mono modes with effects enabled, procedural surface textures, animated water texture (if water exists), moving clouds (if enabled), fog and static daytime/sunset directional shadows. Tree geometry refined. These details are artistic, not surveyed data.
-Walking: try direct motion and forward tangential slides in 0.10 m steps; retain collision radius, bridge transition and map boundary. Narrow passages remain blocked.
-Tests: see chat report. Live WebGL and iPad not verified.
+MANGA WORLD v0.1.14a - Free Camera Vertical Fix
+Base: v0.1.14 (user accepted except inverted vertical drag in character-follow free camera).
+Replace index.html, world3d.mjs and README.txt in the existing repository. No Cloudflare changes.
+Only third-person orbit drag Y sign changed: drag up lowers camera orbit elevation and looks upward toward the character; drag down raises camera and looks downward. FPV, horizontal orbit, pinch zoom, movement, collision and graphics unchanged. Module cache-busting version updated.
+Tests: JavaScript syntax and extracted pointer handler simulation; live iPad / WebGL not tested.
