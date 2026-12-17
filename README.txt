@@ -1,10 +1,8 @@
-MANGA WORLD v0.1.12 — Terrain Elevation Engine
-Base: v0.1.11 (user accepted). Replace index.html, world3d.mjs and README.txt.
-Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.12
-Commit: MANGA WORLD v0.1.12 - Terrain Elevation Engine
+MANGA WORLD v0.1.12a | Terrain Visibility & Diagnostics
+Base: v0.1.12 accepted functional tests, visibility issue reported. Replace all 3 files. No Worker changes.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.12a
+Commit: MANGA WORLD v0.1.12a - Terrain Visibility and Diagnostics
 
-Choose an area, fetch Overture buildings/roads (or nature), press ดึงระดับความสูงจริง and consent to sending 81 sample coordinates to Open-Meteo, then build 3D. กลับพื้นราบ restores the old terrain; rebuild the 3D city. Changing the selection invalidates DEM. Successful samples are cached in RAM (8 areas). Failed requests preserve prior terrain and map data.
+Select a 500–1000 m area in hilly terrain. Get actual elevation, then build 3D. You may get Overture data before or after the DEM. DEM alone can now build terrain without building/road features. Default 1x relative DEM; choose 2x, 4x or 8x and rebuild to exaggerate only terrain, not building height. Roads, structures, camera and characters use the same scaled ground field. Grid checkbox shows sample-grid lines and can be changed without rebuilding an existing scene. Resetting area or switching to flat resets scale to 1x. Flat source data remains flat at all scales. Status reports raw min/max, raw relief, visual relief and distinct sampled values. No invented hills. DEM is still ~90 m GLO-90 via Open-Meteo; exaggeration does not improve accuracy. No bridge decks yet. Grid may overlay nearby surfaces. Exaggerated steep terrain is visualization only, not a survey or realistic movement grade. No changes to providers or Cloudflare.
 
-Elevation: Copernicus DEM GLO-90 (~90 m source resolution) via Open-Meteo (non-commercial testing; see https://open-meteo.com/en/docs/elevation-api and https://open-meteo.com/en/pricing). Elevations are normalized to the minimum, not absolute sea level in the scene. Terrain mesh, road/nature surface triangles, buildings, decorations, pedestrians/cars and camera follow the sampled terrain. Buildings have approximate foundations; water is draped, not a hydrological simulation. Tagged bridge candidates counted only; bridge decks and crossing not implemented. Existing water collision retained. No Cloudflare changes.
-
-Tests: Node syntax checks for inline JS and world3d.mjs, 33 logic checks (grid, interpolation, geometry drape area/offset, validation, bridge tags and selected existing functions), 67 unique UI IDs, ZIP integrity. No live API/WebGL/iPad test performed.
+Tests: Node syntax checks on inline script and module; 69 unique IDs; 42 assertions on scaled interpolation, raw relief, flat data, draping, validation and selected prior functions. Live API, actual WebGL, DEM-only rendering, and iPad not tested here.
