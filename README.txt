@@ -1,10 +1,5 @@
-MANGA WORLD v0.1.10 | Manga Architecture Engine
-Base: user-accepted v0.1.9. Replace index.html, world3d.mjs, README.txt in repository root. No Worker changes.
-Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.10
-Commit: MANGA WORLD v0.1.10 - Manga Architecture Engine
-
-Use: search or choose a location, select an area, fetch Overture, create city 3D, choose manga color or monochrome, enable simulated details. In the left menu near district information, select architecture: Auto (district-based), Japanese-inspired, Modern, or Classic (previous appearance). Change style without fetching or rebuilding base data or resetting the camera. Statistics in the 3D status show gable, hip, stepped roof, balconies, awnings and simulated storefronts. Some locations may have zero of a particular type.
-
-Source footprints and base heights remain unchanged. Simulated roofs are extra geometry above base height (pitched rise up to 2.2m), limited to sufficiently regular, isolated rectangular footprints away from the area boundary; irregular, adjoining, clipped, or tall buildings may retain flat roofs. Modern stepped rooftops use a small central raised structure. Facade decorations use conservative clearance checks and are above walking level. Storefront signs are generic blank decorative panels, not actual shop identities. No exterior photo data or generative AI. Existing data-height mode or disabling simulated detail hides these additions. Classic restores previous architectural rendering. No architecture changes to navigation/collision or source data. Only up to 140 rendered footprints are considered and up to 360 new geometry components are built; merged by material and released on style change. Optional architecture errors fall back to the existing city. No promise of exact buildings or complete removal of all visual artifacts.
-
-Validation here: JavaScript module and inline syntax checked with Node, 57 unique DOM IDs and 51 literal references checked, 43 previous pure logic tests and 19 new architecture pure logic tests passed. ZIP integrity checked. Live WebGL, visual rendering, Photon, Overture, actual iPad responsiveness and public deployment not tested in this release environment. User acceptance still needed.
+MANGA WORLD v0.1.10a - Exploration View Fix
+Base: v0.1.10
+Upload index.html and world3d.mjs together. No Cloudflare change.
+Test: enter third person; focus mode opens automatically; toggle คืนเมนู; switch FPV/TPV; return overview; switch 2D; test portrait/landscape. Camera adjusts vertical aim to fit avatar when clearance permits; hides avatar when camera is too close to obstacle.
+No live iPad or WebGL validation.
