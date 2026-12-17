@@ -1,4 +1,3 @@
-MANGA WORLD v0.1.15 - Anime World Visual Enhancement
-Base: v0.1.14a. Replace index.html, world3d.mjs, README.txt. No Cloudflare change.
-New: stylized player face, hair, curved limbs, outfit; instanced vehicle lights, roof, mirrors, bumpers; limited decorative shrubs, flowers, generic roadside signs; optional cinematic lighting (color only); photo mode with hidden menus and PNG capture retaining map attribution.
-All added scenery is simulated, not actual vegetation or signage. Camera, collision, terrain, map and bridge logic are preserved. Photo mode does not change the camera pose; move/rotate before or within the photo mode. On iPad browser downloads may behave differently. Live WebGL/iPad not tested.
+MANGA WORLD v0.1.15a - Shrub Visibility Fix
+Base: v0.1.15. Replace all three files. No Cloudflare change.
+Shrubs now have an independent 180-piece geometry budget (45 shrubs, up to 135 flowers) instead of the shared environment limit. Candidates use road verges, trees and open ground; avoid buildings, roads, water, sidewalks and existing trees. Taller shrub meshes and darker green for visibility. In color or mono mode enable simulated details and rebuild. Zero shrubs is valid if no safe sites exist. Live WebGL and iPad not tested.
