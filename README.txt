@@ -1,5 +1,4 @@
-MANGA WORLD v0.1.14a - Free Camera Vertical Fix
-Base: v0.1.14 (user accepted except inverted vertical drag in character-follow free camera).
-Replace index.html, world3d.mjs and README.txt in the existing repository. No Cloudflare changes.
-Only third-person orbit drag Y sign changed: drag up lowers camera orbit elevation and looks upward toward the character; drag down raises camera and looks downward. FPV, horizontal orbit, pinch zoom, movement, collision and graphics unchanged. Module cache-busting version updated.
-Tests: JavaScript syntax and extracted pointer handler simulation; live iPad / WebGL not tested.
+MANGA WORLD v0.1.15 - Anime World Visual Enhancement
+Base: v0.1.14a. Replace index.html, world3d.mjs, README.txt. No Cloudflare change.
+New: stylized player face, hair, curved limbs, outfit; instanced vehicle lights, roof, mirrors, bumpers; limited decorative shrubs, flowers, generic roadside signs; optional cinematic lighting (color only); photo mode with hidden menus and PNG capture retaining map attribution.
+All added scenery is simulated, not actual vegetation or signage. Camera, collision, terrain, map and bridge logic are preserved. Photo mode does not change the camera pose; move/rotate before or within the photo mode. On iPad browser downloads may behave differently. Live WebGL/iPad not tested.
