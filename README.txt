@@ -1,10 +1,6 @@
-MANGA WORLD v0.1.13 | Bridge & Infrastructure Engine
-Base: v0.1.12a accepted by user. Replace index.html, world3d.mjs and README.txt. No Worker changes.
-Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.13
-Commit: MANGA WORLD v0.1.13 - Bridge and Infrastructure Engine
+MANGA WORLD v0.1.13a | 3D Scroll and Camera Fix
+Base v0.1.13 accepted except scrolling. Replace index.html, world3d.mjs, README.txt. No Worker changes.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.13a
+Commit: MANGA WORLD v0.1.13a - 3D Scroll and Camera Fix
 
-Select a river crossing (500–1000 m), retrieve Overture buildings/roads and nature, optionally elevation, then build 3D. Bridge decks are created only for recognized explicit bridge/elevated tags (including OSM bridge=yes and Overture is_bridge flag). Partial-range rules are not promoted to full bridges. A tag may be absent in PMTiles, even when a real bridge exists. The summary lists candidate features, built deck chunks, support piers and skipped/fallback counts. Deck height, ramps, width, rails and pier layout are approximate procedural models, not measurements. Decks follow sampled terrain and rise up to 4.5 m; geometry is bounded to the selected area. Water still blocks walking except on recognized deck corridors. Vehicle and pedestrian routes use deck height for tagged bridge segments; route simulation is not continuous navigation across a road network. Multilevel junctions, underpasses, narrow curves, divided/clipped bridge segments, actual clearance and physical rail collision are not fully modeled. Limits: 60 deck chunks and 3500 profile samples; unsupported/over-limit data can fall back to ordinary road geometry. Terrain exaggeration affects bridge base. Water retains terrain drape with changed roughness; not a hydraulic model. No new API or Cloudflare changes.
-
-Optional separate synthetic GeoJSON fixture (not real map data): select center lat 13.7563, lon 100.5018, size 250 m, import file MANGA-WORLD-bridge-demo.geojson and build 3D. The fixture replaces current imported data; use it only for testing and re-extract real data afterward. Do not label it real geography.
-
-Checks run: Node syntax of world3d.mjs and inline app JS; 69 unique HTML IDs; 34 assertions on tag parsing, ramp profiles, surface lookup, walking collision, traffic route creation and selected prior terrain/building logic; ZIP integrity. Actual WebGL, Overture tile properties and iPad testing pending.
+Scroll the left menu by swiping or using Up/Down buttons. On narrow screens use the map-menu jump and return button. 3D settings are independently scrollable and collapsible, including in expanded view. Canvas still handles orbit/pinch/walk; the camera up/down buttons translate the orbit target and camera vertically, not terrain or player movement. Camera buttons disabled in walking mode. Existing world generation and bridge logic unchanged. iPad touch and actual WebGL require on-device verification.
