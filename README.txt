@@ -1,3 +1,3 @@
-MANGA WORLD v0.1.15a - Shrub Visibility Fix
-Base: v0.1.15. Replace all three files. No Cloudflare change.
-Shrubs now have an independent 180-piece geometry budget (45 shrubs, up to 135 flowers) instead of the shared environment limit. Candidates use road verges, trees and open ground; avoid buildings, roads, water, sidewalks and existing trees. Taller shrub meshes and darker green for visibility. In color or mono mode enable simulated details and rebuild. Zero shrubs is valid if no safe sites exist. Live WebGL and iPad not tested.
+MANGA WORLD v0.1.16 - Dynamic Weather Engine
+Base: v0.1.15a. Replace index.html, world3d.mjs, README.txt. No Cloudflare change.
+Build a world, select color/mono, open 3D settings and select simulated weather. Six modes: clear, rain, mist, snow, leaves, petals. Three intensity levels. Rain darkens roads; not physically simulated reflections. Particle count limited by graphics quality (max 800). Data mode remains clear. Weather does not modify geographic data, collision or real weather. Effects are camera-local and decorative; particles may pass through buildings. Live WebGL and iPad require user verification.
