@@ -1,4 +1,4 @@
-// MANGA WORLD v0.1.7a — surface repair; union overlapping geometry and improve depth precision.
+// MANGA WORLD v0.1.8 — living city simulation; retains surface repair.
 export function heightOf(p={}) {
   const valid=(v)=>{if(typeof v!=='number'&&typeof v!=='string')return null;const m=String(v).trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(m)?$/i);return m?Number(m[1]):null;};
   const h=valid(p.height);if(h!==null&&h>0&&h<=500)return {height:h,kind:'actual'};
@@ -59,15 +59,65 @@ export function walkingSpace(footprints,width,depth){
  return {clear,move,spawn};
 }
 export function walkVector(yaw,x,y,speed,dt){const mag=Math.max(1,Math.hypot(x,y));return [(Math.cos(yaw)*x+Math.sin(yaw)*y)*speed*dt/mag,(-Math.sin(yaw)*x+Math.cos(yaw)*y)*speed*dt/mag];}
+// Traffic is decorative, not a navigation or real population model.
+export const CITY_DENSITY=Object.freeze({low:[6,10],medium:[12,20],high:[20,32]});
+// Build finite safe straight runs, splitting at obstacles. Coordinates are [east,north].
+export function safeCityRoutes(segments,space,kind){
+ const routes=[],radius=kind==='car'?2.1:.45,min=kind==='car'?10:4;
+ let budget=18000;
+ for(const r of segments){if(budget<=0||routes.length>=500)break;
+  const dx=r.b[0]-r.a[0],dy=r.b[1]-r.a[1],len=Math.hypot(dx,dy);
+  if(!Number.isFinite(len)||len<min||(kind==='car'&&(r.half<2.4||r.vehicleAllowed===false)))continue;
+  const steps=Math.ceil(len/.75),ux=dx/len,uy=dy/len,off=kind==='car'?Math.min(r.half-1.05,r.half*.45):0;
+  for(const side of kind==='car'?[1,-1]:[0]){
+   let start=null,last=null;
+   const commit=()=>{if(start&&last){const length=Math.hypot(last[0]-start[0],last[1]-start[1]);if(length>=min)routes.push({a:start,b:last,length});}start=last=null;};
+   for(let i=0;i<=steps;i++){if(--budget<0)break;const t=len*i/steps,p=[r.a[0]+ux*t-uy*off*side,r.a[1]+uy*t+ux*off*side];if(space.clear(p,radius)){if(!start)start=p;last=p;}else commit();}commit();if(budget<=0)break;
+  }
+ }
+ return routes;
+}
+export function cityPoint(route,t){const f=Math.max(0,Math.min(1,t/route.length));return [route.a[0]+(route.b[0]-route.a[0])*f,route.a[1]+(route.b[1]-route.a[1])*f];}
+export function advanceCityAgent(agent,dt,canMove){
+ if(!(dt>0))return false;
+ let dir=agent.dir,t=agent.t+dir*agent.speed*Math.min(dt,.05);
+ if(t>agent.route.length||t<0){dir=-dir;t=Math.max(0,Math.min(agent.route.length,t));}
+ const next=cityPoint(agent.route,t);
+ if(!canMove(next,agent)){agent.wait=(agent.wait||0)+dt;return false;}
+ agent.wait=0;agent.t=t;agent.dir=dir;agent.point=next;return true;
+}
+function makeCitySimulation(T,scene,space,roads,walks){
+ const root=new T.Group();root.visible=false;scene.add(root);
+ let style='data',enabled=true,density='low',agents=[],last=0,elapsed=0;
+ let routes=null;
+ const carColors=[0xb45b63,0x718cb8,0xdfc18c,0x99b8a5,0x667486];
+ const shirtColors=[0x7564a9,0x5d8b8e,0xbb826d,0xb5a26b,0x647baf];
+ const mat=()=>new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
+ function batch(geometry,count){const m=new T.InstancedMesh(geometry,mat(),count);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m;}
+ const carBody=batch(new T.BoxGeometry(1.7,.62,3.4),20),carTop=batch(new T.BoxGeometry(1.45,.55,1.65),20),wheel=batch(new T.BoxGeometry(.24,.45,.62),80),head=batch(new T.SphereGeometry(.17,8,6),32),torso=batch(new T.BoxGeometry(.39,.59,.24),32),legs=batch(new T.BoxGeometry(.15,.52,.18),64);
+ const dummy=new T.Object3D(),col=new T.Color();
+ function draw(mesh,i,a,x,y,z,color,angle=0){const yaw=Math.atan2(a.route.b[0]-a.route.a[0],-(a.route.b[1]-a.route.a[1]))+(a.dir<0?Math.PI:0);dummy.position.set(a.point[0]+x*Math.cos(yaw)+z*Math.sin(yaw),y,-a.point[1]-x*Math.sin(yaw)+z*Math.cos(yaw));dummy.rotation.set(angle,yaw,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,col.setHex(style==='mono'?(color===0x30333b?0x303030:0xaaaaaa):color));}
+ function render(){let c=0,p=0;for(const a of agents){if(a.kind==='car'){draw(carBody,c,a,0,.56,0,carColors[a.id%carColors.length]);draw(carTop,c,a,0,1.05,-.15,0x5b7186);let j=0;for(const x of [-.84,.84])for(const z of [-1.02,1.02])draw(wheel,c*4+j++,a,x,.31,z,0x30333b);c++;}else{draw(head,p,a,0,1.56,0,0xe6ba98);draw(torso,p,a,0,1.05,0,shirtColors[a.id%shirtColors.length]);const swing=a.moving?Math.sin(elapsed*9+a.id)*.42:0;draw(legs,p*2,a,-.11,.49,0,0x30333b,swing);draw(legs,p*2+1,a,.11,.49,0,0x30333b,-swing);p++;}}
+ for(const [mesh,count] of [[carBody,c],[carTop,c],[wheel,c*4],[head,p],[torso,p],[legs,p*2]]){mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}}
+ function separated(point,a){return agents.every(b=>b===a||Math.hypot(point[0]-b.point[0],point[1]-b.point[1])> (a.kind==='car'?2.2:.48)+(b.kind==='car'?2.2:.48));}
+ function rebuild(){agents=[];const [nc,np]=CITY_DENSITY[density];if(!root.visible){render();return;}
+  if(!routes)routes={car:safeCityRoutes(roads,space,'car'),person:safeCityRoutes(walks,space,'person')};
+  for(const [kind,target] of [['car',nc],['person',np]]){const list=routes[kind],used=new Set();let count=0;for(let i=0;i<list.length&&count<target;i++){const j=(i+Math.floor(list.length*.27))%list.length;if(used.has(j))continue;const route=list[j];const t=route.length*(.3+.13*(i%4));const a={kind,id:agents.length,route,t,dir:i%2?1:-1,speed:kind==='car'?4.5+(i%4)*.7:1.1+(i%3)*.15,point:cityPoint(route,t),moving:false};if(!separated(a.point,a))continue;used.add(j);agents.push(a);count++;}}
+  render();}
+ function configure(on,level,mode){if(!Object.hasOwn(CITY_DENSITY,level))return;const was=root.visible,changed=density!==level;enabled=Boolean(on);density=level;style=mode;root.visible=enabled&&style!=='data';if(changed||was!==root.visible)rebuild();else if(root.visible)render();last=0;}
+ function tick(now){if(!root.visible)return;const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;elapsed+=dt;if(!dt)return;for(const a of agents){a.moving=advanceCityAgent(a,dt,(p,b)=>space.clear(p,b.kind==='car'?2.1:.45)&&separated(p,b));}render();}
+ return {configure,tick,pause(){last=0;},get summary(){if(!root.visible)return 'เมืองจำลองปิด';return `จำลองรถ ${agents.filter(a=>a.kind==='car').length} / คน ${agents.filter(a=>a.kind==='person').length} · จำนวนขึ้นกับเส้นทางที่ปลอดภัย`;}};
+}
+
 let deps;
 function libraries(){return deps||(deps=Promise.all([import('three'),import('three/addons/controls/OrbitControls.js'),import('three/addons/utils/BufferGeometryUtils.js'),import('https://esm.sh/polygon-clipping@0.15.7')]).catch(e=>{deps=null;throw Error('โหลดไลบรารี 3D ไม่สำเร็จ: '+e.message);}));}
 export async function createWorld(host,data){
  const [T,{OrbitControls},{mergeGeometries},polyModule]=await libraries();const polygon=polyModule.default||polyModule;const {width,depth,project,clip}=makeProjection(data.bbox);const span=Math.max(width,depth);if(data.features.length>3500)throw Error('ข้อมูลมากกว่า 3,500 ชิ้น กรุณาเลือกพื้นที่เล็กลงเพื่อทดสอบบน iPad');
  let vertexCount=0;function countCoordinates(a){if(!Array.isArray(a))return;if(typeof a[0]==='number'){vertexCount++;return;}for(const child of a)countCoordinates(child);}for(const f of data.features)countCoordinates(f.geometry?.coordinates);if(vertexCount>60000)throw Error('รายละเอียดรูปทรงมากเกิน 60,000 จุด กรุณาเลือกพื้นที่เล็กลง');
- const scene=new T.Scene();scene.background=new T.Color(0xe5e8f3);const range=depthRange(span);const camera=new T.PerspectiveCamera(48,1,range.near,range.far);let renderer,controls,observer,explorer=null,raf=0,active=false,disposed=false;const buckets={actual:[],levels:[],estimated:[],road:[],roof_actual:[],roof_levels:[],roof_estimated:[]};let buildings=0,roads=0,skipped=0,actual=0,levels=0,estimated=0;
+ const scene=new T.Scene();scene.background=new T.Color(0xe5e8f3);const range=depthRange(span);const camera=new T.PerspectiveCamera(48,1,range.near,range.far);let renderer,controls,observer,explorer=null,simulation=null,raf=0,active=false,disposed=false;const buckets={actual:[],levels:[],estimated:[],road:[],roof_actual:[],roof_levels:[],roof_estimated:[]};let buildings=0,roads=0,skipped=0,actual=0,levels=0,estimated=0;
  const mats={actual:new T.MeshStandardMaterial({color:0xa29dcf,roughness:.85}),levels:new T.MeshStandardMaterial({color:0xc0b3df,roughness:.9}),estimated:new T.MeshStandardMaterial({color:0xe9dbc6,roughness:.9}),road:new T.MeshStandardMaterial({color:0x777b8b,roughness:1,side:T.DoubleSide})};
  const meshes={}, edgeParts=[];const roofMaterial=new T.MeshStandardMaterial({color:DETAIL_PALETTE.color.roof,roughness:.9});let outlines=null,gradient=null,mode='data',inkEnabled=true,ground,border,hemi,sun;const styleMaterials={data:mats};
- const detailGroup=new T.Group();scene.add(detailGroup);const detailBuckets=Object.fromEntries(Object.keys(DETAIL_PALETTE.data).map(k=>[k,[]]));const detailMeshes={};let detailEnabled=true,detailCount=0,detailLimited=false,detailError=false;const detailStats={window:0,door:0,roof:0,walk:0,mark:0,tree:0,lamp:0};const footprints=[],roadSegments=[],lampPositions=[],buildingParts=[],roadPolys=[];let unionFallbacks=0,roadMarkings=true;let atmosphere="day",cloudsEnabled=true,cloudGroup=null,cloudMaterial=null;const localLights=[];
+ const detailGroup=new T.Group();scene.add(detailGroup);const detailBuckets=Object.fromEntries(Object.keys(DETAIL_PALETTE.data).map(k=>[k,[]]));const detailMeshes={};let detailEnabled=true,detailCount=0,detailLimited=false,detailError=false;const detailStats={window:0,door:0,roof:0,walk:0,mark:0,tree:0,lamp:0};const footprints=[],roadSegments=[],walkSegments=[],lampPositions=[],buildingParts=[],roadPolys=[];let unionFallbacks=0,roadMarkings=true;let atmosphere="day",cloudsEnabled=true,cloudGroup=null,cloudMaterial=null;const localLights=[];
  function buildStyle(which){if(styleMaterials[which])return styleMaterials[which];const p=styleSpec(which);if(!gradient){gradient=new T.DataTexture(new Uint8Array([72,153,255]),3,1,T.RedFormat);gradient.minFilter=T.NearestFilter;gradient.magFilter=T.NearestFilter;gradient.generateMipmaps=false;gradient.needsUpdate=true;}const result={};for(const k of ['actual','levels','estimated','road','ground'])result[k]=new T.MeshToonMaterial({color:p[k],gradientMap:gradient,side:k==='road'?T.DoubleSide:T.FrontSide});styleMaterials[which]=result;return result;}
  function applyStyle(which,ink=inkEnabled){const p=styleSpec(which);if(disposed)return;const set=buildStyle(which);mode=which;inkEnabled=Boolean(ink);for(const [k,mesh] of Object.entries(meshes))if(!k.startsWith('roof_'))mesh.material=set[k];refreshRoofs();ground.material=set.ground;scene.background.setHex(p.sky);border.material.color.setHex(p.ink);if(outlines){outlines.material.color.setHex(p.ink);outlines.visible=p.toon&&inkEnabled;}for(const [k,m] of Object.entries(detailMeshes))m.material.color.setHex(DETAIL_PALETTE[which][k]);detailGroup.visible=detailEnabled&&which!=='data'&&!detailError;refreshAtmosphere();}
  function setRoadMarkings(on){roadMarkings=Boolean(on);if(detailMeshes.mark)detailMeshes.mark.visible=roadMarkings;}
@@ -79,7 +129,7 @@ export async function createWorld(host,data){
  function subsetGeometry(g,indices){const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes)){const a=new Float32Array(indices.length*attr.itemSize);for(let i=0;i<indices.length;i++){const from=indices[i]*attr.itemSize;for(let k=0;k<attr.itemSize;k++)a[i*attr.itemSize+k]=attr.array[from+k];}out.setAttribute(name,new T.BufferAttribute(a,attr.itemSize));}return out;}
  function addPolygon(poly,h,kind){const shape=shapeOf(poly);let g=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,steps:1});g.rotateX(-Math.PI/2);if(g.index){const plain=g.toNonIndexed();g.dispose();g=plain;}if(g.getAttribute('position').count){const {roof,body}=roofPartition(g.getAttribute('position').array,h);if(body.length)buckets[kind].push(subsetGeometry(g,body));if(roof.length)buckets['roof_'+kind].push(subsetGeometry(g,roof));const eg=new T.EdgesGeometry(g,25),ep=eg.getAttribute('position').array,kept=[];for(let i=0;i<ep.length;i+=6){if(Math.abs(ep[i+1])<1e-5&&Math.abs(ep[i+4])<1e-5)continue;kept.push(...ep.subarray(i,i+6));}eg.dispose();if(kept.length)edgeParts.push(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(kept,3)));footprints.push({poly,h,roof:roof.length>0});g.dispose();return true;}g.dispose();return false;}
  function validRing(r){return Array.isArray(r)&&r.length>=4&&r.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));}
- function addRoadSegment(a,b,half){const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<.01)return false;const x=-dy/len*half,y=dx/len*half;const ring=[[a[0]+x,a[1]+y],[b[0]+x,b[1]+y],[b[0]-x,b[1]-y],[a[0]-x,a[1]-y],[a[0]+x,a[1]+y]];let any=false;for(const part of polygon.intersection([ring],clip)){roadPolys.push(part);any=true;}if(any)roadSegments.push({a,b,half});return any;}
+ function addRoadSegment(a,b,half,vehicleAllowed=true){const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<.01)return false;const x=-dy/len*half,y=dx/len*half;const ring=[[a[0]+x,a[1]+y],[b[0]+x,b[1]+y],[b[0]-x,b[1]-y],[a[0]-x,a[1]-y],[a[0]+x,a[1]+y]];let any=false;for(const part of polygon.intersection([ring],clip)){roadPolys.push(part);any=true;}if(any)roadSegments.push({a,b,half,vehicleAllowed});return any;}
  
  function addDetail(k,g){if(detailCount>=3200){detailLimited=true;g.dispose();return false;}detailBuckets[k].push(g);detailCount++;return true;}
  function boxDetail(k,p,y,w,h,d,angle=0){const g=new T.BoxGeometry(w,h,d);g.rotateY(angle);g.translate(p[0],y,-p[1]);return addDetail(k,g);}
@@ -99,7 +149,7 @@ export async function createWorld(host,data){
   for(const r of roadSegments){if(detailCount>=2800||samples>=1800){detailLimited=true;break;}const dx=r.b[0]-r.a[0],dy=r.b[1]-r.a[1],len=Math.hypot(dx,dy);if(r.half<2||len<5)continue;const angle=Math.atan2(dy,dx),ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
    for(let t=2.5;t<len-2.5;t+=5){if(++samples>1800||detailCount>=2800){detailLimited=true;break;}const mid=[r.a[0]+ux*t,r.a[1]+uy*t];const along=(p,a)=>[p[0]+ux*a,p[1]+uy*a];
     if(free(mid,.7,r)&&free(along(mid,-1.1),.2,r)&&free(along(mid,1.1),.2,r)&&boxDetail('mark',mid,SURFACE_Y.mark,2,.018,.13,angle))detailStats.mark++;
-    for(const side of [-1,1]){const p=[mid[0]+nx*(r.half+.8)*side,mid[1]+ny*(r.half+.8)*side];if(![-2,-1,0,1,2].every(a=>free(along(p,a),.65,r)))continue;if(boxDetail('walk',p,SURFACE_Y.walk-.08,4.98,.16,1.35,angle))detailStats.walk++;
+    for(const side of [-1,1]){const p=[mid[0]+nx*(r.half+.8)*side,mid[1]+ny*(r.half+.8)*side];if(![-2,-1,0,1,2].every(a=>free(along(p,a),.65,r)))continue;if(boxDetail('walk',p,SURFACE_Y.walk-.08,4.98,.16,1.35,angle)){detailStats.walk++;walkSegments.push({a:along(p,-2.4),b:along(p,2.4),half:.675});}
      const lp=[p[0]+nx*.25*side,p[1]+ny*.25*side];if(detailStats.lamp<80&&free(lp,.35,r)&&!placed.some(q=>Math.hypot(q[0]-lp[0],q[1]-lp[1])<17)){if(boxDetail('pole',lp,2.2,.12,4.4,.12)&&boxDetail('lamp',lp,4.45,.65,.23,.36,angle)){detailStats.lamp++;placed.push(lp);lampPositions.push(lp);}}
     }
    }
@@ -112,7 +162,7 @@ export async function createWorld(host,data){
  function release(){if(disposed)return;explorer?.dispose();disposed=true;active=false;cancelAnimationFrame(raf);observer?.disconnect();controls?.dispose();scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose();}});Object.values(buckets).flat().forEach(g=>g.dispose());Object.values(detailBuckets).flat().forEach(g=>g.dispose());Object.values(styleMaterials).forEach(set=>Object.values(set).forEach(m=>m.dispose()));edgeParts.forEach(g=>g.dispose());gradient?.dispose();roofMaterial.dispose();if(renderer){renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}}
  try{
  for(const f of data.features){let any=false;try{const p=f.properties||{},g=f.geometry;if(p.mangaKind==='building'){const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];const h=heightOf(p);for(const rings of polys){if(!rings.length||!rings.every(validRing))continue;const projected=rings.map(r=>r.map(project));for(const part of polygon.intersection(projected,clip)){buildingParts.push({poly:part,h:h.height,kind:h.kind});any=true;}}if(any){buildings++;if(h.kind==='actual')actual++;else if(h.kind==='levels')levels++;else estimated++;}}
- else if(p.mangaKind==='road'){const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];const half=roadWidth(p)/2;for(const line of lines){if(!Array.isArray(line))continue;for(let i=1;i<line.length;i++){const a0=line[i-1],b0=line[i];if(![a0,b0].every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])))continue;const seg=clipSegment(project(a0),project(b0),width+2*half,depth+2*half);if(seg)any=addRoadSegment(...seg,half)||any;}}if(any)roads++;}if(!any)skipped++;}catch(e){skipped++;} }
+ else if(p.mangaKind==='road'){const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];const half=roadWidth(p)/2;for(const line of lines){if(!Array.isArray(line))continue;for(let i=1;i<line.length;i++){const a0=line[i-1],b0=line[i];if(![a0,b0].every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])))continue;const seg=clipSegment(project(a0),project(b0),width+2*half,depth+2*half);if(seg)any=addRoadSegment(...seg,half,!['footway','path','cycleway','steps','pedestrian','bridleway','track'].includes(p.class||p.highway||p.subclass||''))||any;}}if(any)roads++;}if(!any)skipped++;}catch(e){skipped++;} }
  if(!buildings&&!roads)throw Error('ไม่มีรูปทรงที่สร้างได้ภายในกรอบ');
  // Preserve original geographic counts; clean only the rendered shapes. Equal-height, same-class overlapping footprints share one solid.
  for(const [key,polys] of groupBuildings(buildingParts)){const [kind,h]=key.split('|');for(const group of overlapGroups(polys)){const result=unionSurfaces(group,polygon.union,1000);if(result.fallback)unionFallbacks++;for(const part of result.parts)addPolygon(part,Number(h),kind);}}
@@ -127,11 +177,12 @@ export async function createWorld(host,data){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,logarithmicDepthBuffer:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));host.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-label','โมเดลเมืองสามมิติ');controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.15;controls.maxPolarAngle=Math.PI/2-.03;controls.minDistance=Math.max(3,span*.025);controls.maxDistance=Math.max(200,span*5);controls.touches.ONE=T.TOUCH.ROTATE;controls.touches.TWO=T.TOUCH.DOLLY_PAN;
  function reset(top=false){explorer?.exit();controls.target.set(0,0,0);if(top)camera.position.set(0,span*1.7,.01);else camera.position.set(span*.85,span*.95,span*1.15);controls.update();}
  function resize(){if(disposed)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(active)renderer.render(scene,camera);}
- function frame(now){if(!active||disposed)return;if(explorer?.mode!=='orbit'&&explorer)explorer.tick(now);else controls.update();renderer.render(scene,camera);raf=requestAnimationFrame(frame);}
+ function frame(now){if(!active||disposed)return;if(explorer?.mode!=='orbit'&&explorer)explorer.tick(now);else controls.update();simulation?.tick(now);renderer.render(scene,camera);raf=requestAnimationFrame(frame);}
  observer=new ResizeObserver(resize);observer.observe(host);reset();
- explorer=makeExplorer(T,scene,camera,controls,renderer.domElement,host,walkingSpace(footprints,width,depth),roadSegments,range,reset);
+ const space=walkingSpace(footprints,width,depth);explorer=makeExplorer(T,scene,camera,controls,renderer.domElement,host,space,roadSegments,range,reset);
+ simulation=makeCitySimulation(T,scene,space,roadSegments,detailError?[]:walkSegments);
  const summary=`${data.source} · โมเดลอาคาร/ชิ้น ${buildings} | ทาง ${roads} · สูงตามข้อมูล ${actual} · คำนวณจากชั้น ${levels} · สมมติ 6 ม. ${estimated} · ข้าม ${skipped} รายการ · ถนนใช้ความกว้างประมาณ · ${unionFallbacks?`รวมพื้นผิวไม่ครบ ${unionFallbacks} กลุ่ม (ใช้รูปเดิม)`:'รวมพื้นผิวซ้อนแล้ว'} · ลากนิ้วเดียวหมุน / สองนิ้วซูมและเลื่อน`;
- return {get summary(){return summary+' · '+STYLE_NAMES[mode]+(mode==='data'?' (ม่วง = ข้อมูลความสูง, ม่วงอ่อน = จำนวนชั้น, ครีม = สมมติ)':(inkEnabled?' · เส้นหมึกเปิด':' · เส้นหมึกปิด'))+(detailError?' · รายละเอียดเสริมสร้างไม่สำเร็จ':mode==='data'||!detailEnabled?' · รายละเอียดจำลองซ่อนอยู่':` · จำลอง: หน้าต่าง ${detailStats.window} ประตู ${detailStats.door} หลังคา ${detailStats.roof} ทางเท้า ${detailStats.walk} ช่วง เส้นถนน ${detailStats.mark}${roadMarkings?'':' (ซ่อน)'} ต้นไม้ ${detailStats.tree} เสาไฟ ${detailStats.lamp}${detailLimited?' · จำกัดจำนวนเพื่อประสิทธิภาพ':''}`)+(mode==='data'?' · แสงมาตรฐาน':` · ${ATMOSPHERE_NAMES[atmosphere]} · เมฆ${cloudsEnabled?'เปิด':'ปิด'}`);},setStyle:applyStyle,setDetails,setAtmosphere,setRoadMarkings,explore:(m)=>explorer.enter(m),respawn:()=>explorer.respawn(),get walkMode(){return explorer.mode;},reset:()=>reset(),top:()=>reset(true),resume(){if(disposed||active)return;active=true;resize();raf=requestAnimationFrame(frame);},pause(){explorer?.exit();active=false;cancelAnimationFrame(raf);},dispose:release};
+ return {get summary(){return summary+' · '+STYLE_NAMES[mode]+(mode==='data'?' (ม่วง = ข้อมูลความสูง, ม่วงอ่อน = จำนวนชั้น, ครีม = สมมติ)':(inkEnabled?' · เส้นหมึกเปิด':' · เส้นหมึกปิด'))+(detailError?' · รายละเอียดเสริมสร้างไม่สำเร็จ':mode==='data'||!detailEnabled?' · รายละเอียดจำลองซ่อนอยู่':` · จำลอง: หน้าต่าง ${detailStats.window} ประตู ${detailStats.door} หลังคา ${detailStats.roof} ทางเท้า ${detailStats.walk} ช่วง เส้นถนน ${detailStats.mark}${roadMarkings?'':' (ซ่อน)'} ต้นไม้ ${detailStats.tree} เสาไฟ ${detailStats.lamp}${detailLimited?' · จำกัดจำนวนเพื่อประสิทธิภาพ':''}`)+(mode==='data'?' · แสงมาตรฐาน':` · ${ATMOSPHERE_NAMES[atmosphere]} · เมฆ${cloudsEnabled?'เปิด':'ปิด'}`)+' · '+simulation.summary;},setSimulation:(on,level)=>simulation.configure(on,level,mode),setStyle:applyStyle,setDetails,setAtmosphere,setRoadMarkings,explore:(m)=>explorer.enter(m),respawn:()=>explorer.respawn(),get walkMode(){return explorer.mode;},reset:()=>reset(),top:()=>reset(true),resume(){if(disposed||active)return;active=true;resize();raf=requestAnimationFrame(frame);},pause(){explorer?.exit();simulation?.pause();active=false;cancelAnimationFrame(raf);},dispose:release};
  }catch(e){release();throw e;}
 }
 
