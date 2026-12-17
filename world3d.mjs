@@ -1,4 +1,4 @@
-// MANGA WORLD v0.1.13a — tagged bridge decks and infrastructure on sampled terrain.
+// MANGA WORLD v0.1.13c — character-follow free orbit camera.
 export function heightOf(p={}) {
   const valid=(v)=>{if(typeof v!=='number'&&typeof v!=='string')return null;const m=String(v).trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(m)?$/i);return m?Number(m[1]):null;};
   const h=valid(p.height);if(h!==null&&h>0&&h<=500)return {height:h,kind:'actual'};
@@ -309,8 +309,22 @@ export async function createWorld(host,data){
  }catch(e){release();throw e;}
 }
 
+// Third-person orbit uses the character as its fixed moving target, not its heading.
+export function followOrbit(position,base,yaw,elevation,distance,clear=()=>true,ground=()=>0){
+ const [x,n]=position,ty=base+1.0;
+ const a=Math.max(-.20,Math.min(1.35,elevation)),r=Math.max(2.5,Math.min(12,distance));
+ const dx=-Math.sin(yaw)*Math.cos(a)*r,dn=-Math.cos(yaw)*Math.cos(a)*r;
+ const endY=Math.max(ty+Math.sin(a)*r,ground(x+dx,n+dn)+.40);
+ const dy=endY-ty,steps=Math.max(1,Math.ceil(Math.hypot(dx,dn,dy)/.20));
+ let t=0;
+ for(let i=1;i<=steps;i++){const q=i/steps,px=x+dx*q,pn=n+dn*q,py=ty+dy*q;if(!clear([px,pn],.22)||py<ground(px,pn)+.30)break;t=q;}
+ // Stay close to the target when blocked, hide the avatar before clipping it.
+ const safe=Math.max(t,Math.min(1,.12/Math.max(.12,Math.hypot(dx,dn,dy))));
+ return {target:[x,ty,-n],camera:[x+dx*safe,ty+dy*safe,-n-dn*safe],visible:t*Math.hypot(dx,dn,dy)>=1.65};
+}
+
 function makeExplorer(T,scene,camera,controls,canvas,host,space,roads,range,reset,groundAt=()=>0){
- let mode='orbit',position=null,yaw=0,pitch=0,last=0,joy=[0,0],joyId=null,lookId=null,lookXY=[0,0],walking=0;const keys=new Set();const handlers=[];
+ let mode='orbit',position=null,yaw=0,pitch=0,heading=0,orbitElevation=.30,orbitDistance=5.5,last=0,joy=[0,0],joyId=null,walking=0;const lookPointers=new Map();const keys=new Set();const handlers=[];
  const rig=new T.Group(),body=new T.Group();rig.add(body);scene.add(rig);rig.visible=false;
  const coat=new T.MeshStandardMaterial({color:0x6551ad,roughness:.85}),skin=new T.MeshStandardMaterial({color:0xf1c6a3}),hair=new T.MeshStandardMaterial({color:0x302c42}),pants=new T.MeshStandardMaterial({color:0x343b52});
  function part(g,m,x,y,z,parent=body){const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
@@ -319,15 +333,18 @@ function makeExplorer(T,scene,camera,controls,canvas,host,space,roads,range,rese
  const hud=host.querySelector('#walkHud'),pad=host.querySelector('#walkPad'),knob=host.querySelector('#walkKnob'),hint=host.querySelector('#walkHint');
  function on(o,event,fn,opts){o.addEventListener(event,fn,opts);handlers.push(()=>o.removeEventListener(event,fn,opts));}
  function clearJoy(){joy=[0,0];joyId=null;knob.style.transform='translate(-50%,-50%)';}
- function stop(){clearJoy();lookId=null;keys.clear();last=0;}
+ function stop(){clearJoy();lookPointers.clear();keys.clear();last=0;}
  function changeJoy(e){const b=pad.getBoundingClientRect(),r=Math.max(1,b.width*.34),x=(e.clientX-b.left-b.width/2)/r,y=(b.top+b.height/2-e.clientY)/r,m=Math.max(1,Math.hypot(x,y));joy=Math.hypot(x,y)<.12?[0,0]:[x/m,y/m];knob.style.transform=`translate(calc(-50% + ${joy[0]*r}px),calc(-50% + ${-joy[1]*r}px))`;}
  on(pad,'pointerdown',e=>{if(mode==='orbit'||joyId!==null)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);changeJoy(e);});on(pad,'pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();changeJoy(e);}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])on(pad,ev,e=>{if(e.pointerId===joyId)clearJoy();});
- on(canvas,'pointerdown',e=>{if(mode==='orbit'||lookId!==null)return;e.preventDefault();lookId=e.pointerId;lookXY=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});on(canvas,'pointermove',e=>{if(e.pointerId!==lookId||mode==='orbit')return;const dx=e.clientX-lookXY[0],dy=e.clientY-lookXY[1];lookXY=[e.clientX,e.clientY];yaw+=dx*.006;pitch=Math.max(-.65,Math.min(.65,pitch-dy*.005));});for(const ev of ['pointerup','pointercancel','lostpointercapture'])on(canvas,ev,e=>{if(e.pointerId===lookId)lookId=null;});
+ on(canvas,'pointerdown',e=>{if(mode==='orbit'||lookPointers.size>=(mode==='third'?2:1))return;e.preventDefault();lookPointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);});
+ on(canvas,'pointermove',e=>{if(!lookPointers.has(e.pointerId)||mode==='orbit')return;e.preventDefault();const old=lookPointers.get(e.pointerId),next=[e.clientX,e.clientY];if(mode==='third'&&lookPointers.size===2){const other=[...lookPointers.entries()].find(([id])=>id!==e.pointerId)[1];const before=Math.hypot(old[0]-other[0],old[1]-other[1]),after=Math.hypot(next[0]-other[0],next[1]-other[1]);if(before>8&&after>8)orbitDistance=Math.max(2.5,Math.min(12,orbitDistance*before/after));}else{const dx=next[0]-old[0],dy=next[1]-old[1];yaw+=dx*.006;if(mode==='third')orbitElevation=Math.max(-.20,Math.min(1.35,orbitElevation-dy*.006));else pitch=Math.max(-.65,Math.min(.65,pitch-dy*.005));}lookPointers.set(e.pointerId,next);});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])on(canvas,ev,e=>lookPointers.delete(e.pointerId));
+ on(canvas,'wheel',e=>{if(mode!=='third')return;e.preventDefault();orbitDistance=Math.max(2.5,Math.min(12,orbitDistance*Math.exp(e.deltaY*.001)));},{passive:false});
  const keyset=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];on(window,'keydown',e=>{if(mode==='orbit'||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target?.tagName||''))return;const k=e.key.toLowerCase();if(keyset.includes(k)){e.preventDefault();keys.add(k);}});on(window,'keyup',e=>keys.delete(e.key.toLowerCase()));on(window,'blur',stop);on(document,'visibilitychange',()=>{if(document.hidden)stop();});
- function placeCamera(){if(!position)return;const [x,n]=position,fx=Math.sin(yaw),fn=Math.cos(yaw);const base=groundAt(x,n);rig.position.set(x,base+.025,-n);rig.rotation.y=-yaw;rig.visible=mode==='third';const eye=base+1.68;if(mode==='first'){camera.position.set(x,eye,-n);camera.lookAt(x+fx*Math.cos(pitch),eye+Math.sin(pitch),-n-fn*Math.cos(pitch));}else{let dist=0;for(let d=.2;d<=4.4;d+=.2){if(!space.clear([x-fx*d,n-fn*d],.25))break;dist=d;}const cy=Math.max(eye+Math.min(1.5,dist*.4)+Math.max(-.5,Math.min(.5,pitch)),groundAt(x-fx*dist,n-fn*dist)+.7);camera.position.set(x-fx*dist,cy,-n+fn*dist);const desired=Math.atan2(eye-.15+Math.sin(pitch)*2-cy,dist+1.8);const half=camera.fov*Math.PI/360,margin=.085;const bottom=Math.atan2(base+.025-cy,Math.max(.01,dist)),top=Math.atan2(base+1.88-cy,Math.max(.01,dist));const lo=top-half+margin,hi=bottom+half-margin;rig.visible=dist>=1.2&&lo<=hi;const angle=rig.visible?Math.max(lo,Math.min(hi,desired)):desired;camera.lookAt(camera.position.x+fx*Math.cos(angle),cy+Math.sin(angle),camera.position.z-fn*Math.cos(angle));}}
- function enter(next){if(!['first','third'].includes(next))return false;if(!position||!space.clear(position))position=space.spawn(roads);if(!position)return false;if(mode==='orbit'){controls.enabled=false;stop();}mode=next;camera.near=.18;camera.updateProjectionMatrix();hud.hidden=false;hint.textContent=mode==='first'?'บุคคลที่หนึ่ง · ลากจอเพื่อมอง':'บุคคลที่สาม · ลากจอเพื่อหมุนมุมมอง';placeCamera();return true;}
+ function placeCamera(){if(!position)return;const [x,n]=position,fx=Math.sin(yaw),fn=Math.cos(yaw),base=groundAt(x,n);rig.position.set(x,base+.025,-n);rig.rotation.y=-(mode==='first'?yaw:heading);const eye=base+1.68;if(mode==='first'){rig.visible=false;camera.position.set(x,eye,-n);camera.lookAt(x+fx*Math.cos(pitch),eye+Math.sin(pitch),-n-fn*Math.cos(pitch));}else{const view=followOrbit(position,base,yaw,orbitElevation,orbitDistance,space.clear,groundAt);camera.position.set(...view.camera);camera.lookAt(...view.target);rig.visible=view.visible;}}
+ function enter(next){if(!['first','third'].includes(next))return false;if(!position||!space.clear(position))position=space.spawn(roads);if(!position)return false;if(mode!==next){stop();if(mode==='first'||mode==='orbit')heading=yaw;if(mode==='orbit')controls.enabled=false;}mode=next;camera.near=.18;camera.updateProjectionMatrix();hud.hidden=false;hint.textContent=mode==='first'?'บุคคลที่หนึ่ง · ลากจอเพื่อมอง':'กล้องอิสระติดตัวละคร · ลากหมุนรอบ / สองนิ้วซูม';placeCamera();return true;}
  function exit(){if(mode==='orbit')return;mode='orbit';stop();rig.visible=false;hud.hidden=true;camera.near=range.near;camera.updateProjectionMatrix();controls.enabled=true;reset();}
- function tick(now){const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;const x=joy[0]+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),y=joy[1]+Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'));const [dx,dy]=walkVector(yaw,x,y,3.1,dt),old=position;position=space.move(position,dx,dy);const delta=Math.hypot(position[0]-old[0],position[1]-old[1]);walking+=delta*4.5;for(const {pivot,side,leg} of limbs)pivot.rotation.x=delta>.0001?Math.sin(walking)*side*(leg?.55:-.45):0;placeCamera();}
+ function tick(now){const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;const x=joy[0]+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),y=joy[1]+Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'));const [dx,dy]=walkVector(yaw,x,y,3.1,dt),old=position;position=space.move(position,dx,dy);const delta=Math.hypot(position[0]-old[0],position[1]-old[1]);if(mode==='third'&&delta>.0001)heading=Math.atan2(position[0]-old[0],position[1]-old[1]);walking+=delta*4.5;for(const {pivot,side,leg} of limbs)pivot.rotation.x=delta>.0001?Math.sin(walking)*side*(leg?.55:-.45):0;placeCamera();}
  function respawn(){if(mode==='orbit')return false;const p=space.spawn(roads);if(!p)return false;position=p;stop();placeCamera();return true;}
  function dispose(){stop();hud.hidden=true;for(const off of handlers)off();}
  return {get mode(){return mode;},enter,exit,tick,respawn,dispose};
