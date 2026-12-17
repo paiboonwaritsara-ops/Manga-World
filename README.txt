@@ -1,9 +1,10 @@
-MANGA WORLD v0.1.11 - Natural World & Terrain Foundation + Expand/Collapse
-Base: v0.1.10a accepted. Replace index.html and world3d.mjs; README is updated.
-1. Open 2D and test Expand/Collapse. Select an area (100–250 m initially).
-2. Fetch buildings/roads as usual, then tap Fetch Nature (Overture Base).
-3. Build 3D. Toggle nature overlay and styles; walk and test camera controls.
-4. Nature can be fetched independently, including nature-only areas. A failed fetch preserves earlier data. GeoJSON import supports explicit natural feature tags.
-Source: Overture Maps PMTiles release 2026-12-16.0 (experimental Explorer data); ODbL; OpenStreetMap contributors and Overture Maps Foundation. https://docs.overturemaps.org/attribution/
-Limitations: flat terrain; not DEM, no true bridge elevations. Water line width estimated 3 m if missing. Natural surfaces use actual mapped footprint fragments where supported. Water blocks ground movement even if hidden; bridges not traversable across blocked water yet. Not all natural types rendered. Data availability and CDN/WebGL need real iPad verification.
-Test URL after GitHub Pages deploy: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.11
+MANGA WORLD v0.1.12 — Terrain Elevation Engine
+Base: v0.1.11 (user accepted). Replace index.html, world3d.mjs and README.txt.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.12
+Commit: MANGA WORLD v0.1.12 - Terrain Elevation Engine
+
+Choose an area, fetch Overture buildings/roads (or nature), press ดึงระดับความสูงจริง and consent to sending 81 sample coordinates to Open-Meteo, then build 3D. กลับพื้นราบ restores the old terrain; rebuild the 3D city. Changing the selection invalidates DEM. Successful samples are cached in RAM (8 areas). Failed requests preserve prior terrain and map data.
+
+Elevation: Copernicus DEM GLO-90 (~90 m source resolution) via Open-Meteo (non-commercial testing; see https://open-meteo.com/en/docs/elevation-api and https://open-meteo.com/en/pricing). Elevations are normalized to the minimum, not absolute sea level in the scene. Terrain mesh, road/nature surface triangles, buildings, decorations, pedestrians/cars and camera follow the sampled terrain. Buildings have approximate foundations; water is draped, not a hydrological simulation. Tagged bridge candidates counted only; bridge decks and crossing not implemented. Existing water collision retained. No Cloudflare changes.
+
+Tests: Node syntax checks for inline JS and world3d.mjs, 33 logic checks (grid, interpolation, geometry drape area/offset, validation, bridge tags and selected existing functions), 67 unique UI IDs, ZIP integrity. No live API/WebGL/iPad test performed.
