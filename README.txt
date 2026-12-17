@@ -1,10 +1,10 @@
-MANGA WORLD v0.1.6 — Character & World Exploration
-Base: accepted v0.1.5a. Replace index.html, world3d.mjs and README.txt in existing GitHub Pages repository. No Cloudflare change required.
-Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.6
-Commit: MANGA WORLD v0.1.6 - Character and World Exploration
+MANGA WORLD v0.1.7 | Living Manga World
+Base: accepted v0.1.6. Replace index.html, world3d.mjs, README.txt in existing GitHub Pages repo. No Cloudflare change.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.7
+Commit: MANGA WORLD v0.1.7 - Living Manga World
 
-Select 100–250 m area, extract Overture, build 3D, choose manga color/mono, then choose first-person (มุมสายตา) or third-person (ตัวละคร). Hold and drag left joystick to move, drag view to look. Optional WASD/arrows. Release joystick to stop. Return to start or overview via buttons. Camera modes retain player location within the same scene. New areas reset the player.
+Select a 100–250 m area, extract Overture, build 3D, switch to manga color or monochrome. Use the time selector for day, sunset, night. Toggle clouds. Turn on simulated details to see emissive windows and lamp heads, with up to four local point lights. Turning details off hides the lamps and disables their illumination. Data/height style keeps standard daytime light and hides clouds. Time and clouds preferences persist within the open session across style/area changes. Explore with first/third person as before; changing time does not rebuild the city or reset the camera.
 
-Building collision uses clipped source polygons and boundary, not decorative objects or terrain. Player is a simple stylized prototype with procedural arm/leg motion. Third-person camera reduces distance near buildings; avatar may hide if camera gets very close. Ground remains flat. No new map service or keys. Attribution retained.
+Atmosphere is simulated, not a real-time local clock/weather service. Clouds are decorative static shapes. Window emission does not cast light; up to four street lamps cast approximate local light without shadows. Other lamp heads only glow. No actual weather or exact fixture locations. Overture/OSM attribution retained.
 
-Validation: JS syntax, 24 pure logic tests (movement, collision, spawn, geometry/style regression), and existing map normalization test suite. Real WebGL, pointer interactions and iPad acceptance not verified in this environment.
+Validation: Node syntax checks on module and inline JS; DOM ID uniqueness/references; 23 pure logic tests for presets, grayscale, light cap, cloud layout, and previous geometry/walking functions. Live WebGL, CDN/network and iPad rendering not tested in this environment.
