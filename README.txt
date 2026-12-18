@@ -1,7 +1,3 @@
-MANGA WORLD v0.1.26 - Building Data Fusion Engine
-BASE v0.1.25 (requires all earlier files including world3d.mjs, modelstudio.mjs, manga-model-demo.glb).
-Upload index.html and README.txt only. No Cloudflare changes.
-Build city > audit > fetch supplemental OSM or import JSON > review > apply > build 3D again. Restore from audit panel.
-Only unique matches with approximate overlap >=85%, no reported conflicts; preserve base geometry, existing explicit fields, fill missing height/levels, supported roof tags/rise and category conservatively. Imported data is unverified. OSM attribution: https://www.openstreetmap.org/copyright (ODbL).
-Fusion is session-only, clears when new dataset is loaded; rebuild clears temporary reference photos, placed model and camera position. No automatic AI/photo reconstruction.
-Test: load existing city; fetch supplemental or import; apply; rebuild; inspect report; restore; rebuild; verify camera/controls.
+MANGA WORLD v0.1.27 - Intelligent Architecture Engine
+BASE v0.1.26. Upload index.html, world3d.mjs, architecture.js, README.txt. Keep modelstudio.mjs and manga-model-demo.glb. No Cloudflare changes.
+Create a city, open building audit, inspect architecture summary and filter by category. Explicit tags are classified locally; conflicting tags remain unknown. Shape-only heuristics require footprint and non-default height or floors. They never assert building use. Simulated palettes/window spacing vary by type in manga mode; auto architecture decorations use explicit classes where possible. Real shape hides simulated facade additions. Geometry, coordinates, source heights and surface union grouping unchanged. Merged pieces with different classifications fall back to district visuals. No AI vision, network requests, or persistent changes added. Source data may be incomplete or incorrect; tags do not guarantee actual building use. Test city in data/color/mono modes, audit filter, fusion and restore, camera, walking, and GLB integration.
