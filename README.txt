@@ -1,17 +1,13 @@
-MANGA WORLD v0.1.33 - AI Architectural Vision
-ฐาน: v0.1.32a; อัปโหลดทับ index.html และ README.txt เท่านั้น เก็บ world3d.mjs และไฟล์อื่นทั้งหมดไว้
-ทดสอบหลังอัปโหลด: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.33
-Commit: MANGA WORLD v0.1.33 - AI Architectural Vision
+MANGA WORLD v0.1.34 — AI Vision Center
+BASE: v0.1.33. PATCH ONLY: index.html, README.txt.
+Upload these two files to the existing Manga-World GitHub repository; keep all other files. No change to world3d.mjs, the existing map gateway, or the v0.1.33 Vision Worker API.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.34 (after uploading and Pages deployment).
 
-ตั้งค่า Worker ใหม่แยกต่างหาก (ห้ามแก้ manga-world-api เดิม)
-1. สร้าง Worker ชื่อ manga-world-vision ใน Cloudflare Dashboard
-2. วางโค้ด manga-vision-worker.mjs (ไฟล์แยก ไม่ต้องอัปโหลดเข้า GitHub) แล้ว Deploy
-3. เพิ่ม Workers AI binding ชื่อ AI และ Secret ชื่อ VISION_TOKEN ด้วยรหัสสุ่มยาวอย่างน้อย 24 ตัวอักษร (ห้ามเผยแพร่หรือใส่ใน GitHub) แล้ว Deploy
-4. ตรวจ https://manga-world-vision.paiboonwaritsara.workers.dev/health ควรได้ configured:true
-5. สร้างเมือง เลือกทรงจริง เลือกอาคาร นำเข้าภาพ JPG/PNG/WebP เลือกแหล่งภาพที่นำเข้าเอง
-6. กรอกรหัสส่วนตัวในช่อง AI วิเคราะห์ภาพอาคาร อ่านเงื่อนไขโมเดลและกดยืนยันครั้งแรกเมื่อยอมรับแล้ว จากนั้นกดวิเคราะห์ภาพด้วย AI และยืนยันการส่งภาพ
-7. ตรวจผลกับภาพก่อนรับรอง ผลที่รับรองจะรวมในรายงาน JSON (ไม่แก้โมเดล/กรอบเดิม)
-หมายเหตุ: ใช้ Llama 3.2 11B Vision Instruct ผ่าน Cloudflare Workers AI; อาจมีค่าใช้จ่าย/โควตาตามบัญชี ผลไม่ใช่ข้อมูลสำรวจหรือความมั่นใจทางสถิติ ไม่วัดมิติอาคาร ไม่รองรับการส่งภาพ Commons โดยตรง ไม่ส่งพิกัด ไม่บันทึกรหัสใน localStorage และไม่ใช้ AI อัตโนมัติ
-รหัสทดสอบส่วนตัวไม่ใช่ระบบบัญชีผู้ใช้หรือระบบ rate limit สำหรับเปิดสาธารณะ; ควรตั้งข้อจำกัดการใช้งานและหมุนรหัสหากรั่วไหล
-ตรวจ Node syntax, 230 IDs ไม่ซ้ำ, 17 กรณี Worker จำลอง, 9 assertions UI แยกบน Chromium; ไม่ได้เรียก AI จริงหรือทดสอบ WebGL/iPad
-แผนถัดไป: v0.1.34 นำผลที่ผ่านการตรวจทานไปใช้ปรับรายละเอียดอาคารแบบไม่ทำลายข้อมูลเดิม
+1. Open the purple AI Vision button in the main header, even before building a city.
+2. Enter your HTTPS workers.dev Vision Worker URL (default: manga-world-vision.paiboonwaritsara.workers.dev; verify it belongs to you). Enter the VISION_TOKEN secret you configured in that Worker, not a Cloudflare API token. Token is masked and not stored by this app.
+3. Test connection calls GET /health only. A configured response checks the service and reports its AI binding/secret status; it does not verify the entered token or actual model inference. The token is verified when sending a protected request. AI binding named AI and VISION_TOKEN Secret (24–128 printable ASCII characters without spaces) must exist on the separate Worker. Read model license before using the first-time acceptance button.
+4. Choose an authorized building image from your device (up to 12 MiB, browser-supported image formats). The image is resized locally to max 1024 pixels per side and converted to JPEG. No image is sent on selection or connection test. Explicitly confirm before transmission to the specified Worker. Usage may incur costs.
+5. View the report (building visibility, roof, material, visible windows/doors, qualitative model confidence, notes). JSON export contains only the result metadata, not the image or token. Standalone report does not modify any city model. Existing per-building Vision mode uses the same URL and token. The application does not persist the standalone image or result across page reload.
+6. Cancel or close the dialog to stop waiting; an already submitted request may still consume quota. If HTTP 401, check secret; 503, configure binding/secret; 502, check model license, quota and upstream errors.
+
+Verified locally: JavaScript syntax of all inline executable scripts, 249 unique HTML IDs, Chromium mock API flows (open without map libraries, reject insecure endpoint, Health without Authorization, masked token, local image preparation/no automatic POST, 401 error, successful structured response, report JSON download, clear, reset token on reload, three screen sizes), ZIP integrity. Live Worker, actual inference, map/3D regression and iPad touch are not verified here. The 3D module is not part of this patch.
