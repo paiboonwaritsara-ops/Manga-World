@@ -44,3 +44,23 @@ export async function createStudio(host,buffer,name){
  resize();return {setStyle,setTransform,reset,dispose,summary:`${name} · ${meshes.length} Mesh · ${Math.round(total).toLocaleString()} สามเหลี่ยม · ขนาดต้นฉบับ ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} หน่วย · ปรับขนาดตัวอย่างเท่ากันทุกแกน`};
  }catch(e){dispose();throw e;}
 }
+
+// Separate scene instance for a city placement. Owns all imported assets.
+export async function loadCityModel(buffer,name){
+ const info=inspectModel(buffer,name),[T,{GLTFLoader}]=await libraries();
+ const manager=new T.LoadingManager();manager.setURLModifier(url=>{if(!/^(blob:|data:)/i.test(url))throw Error('ไม่อนุญาตทรัพยากรภายนอก');return url;});
+ const gltf=await new GLTFLoader(manager).parseAsync(info.binary?buffer:JSON.stringify(info.json),'');
+ const root=gltf.scene,items=[],generated=new Set(),lines=[];let ramp,edge,disposed=false;
+ const group=new T.Group();group.add(root);
+ function restore(){for(const i of items)i.mesh.material=i.original;for(const m of generated)m.dispose();generated.clear();}
+ function dispose(){if(disposed)return;disposed=true;group.removeFromParent();restore();for(const l of lines){l.removeFromParent();l.geometry.dispose();}edge?.dispose();ramp?.dispose();releaseObject(root);}
+ try{root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(box.isEmpty()||![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.00001&&n<=1e7))throw Error('ขนาดโมเดลอาคารไม่ถูกต้อง');
+ let count=0;root.traverse(o=>{if(o.isMesh){if(o.isSkinnedMesh||o.isInstancedMesh)throw Error('รองรับอาคารแบบนิ่งเท่านั้น');count+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;items.push({mesh:o,original:o.material});o.castShadow=true;o.receiveShadow=true;}});if(!items.length||items.length>400||count>150000)throw Error('โมเดลเกินขีดจำกัด');
+ // Preserve native transforms, but center horizontal bounds and anchor bottom to zero.
+ root.position.sub(new T.Vector3(center.x,box.min.y,center.z));root.updateMatrixWorld(true);
+ ramp=new T.DataTexture(new Uint8Array([90,160,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.generateMipmaps=false;ramp.needsUpdate=true;edge=new T.LineBasicMaterial({color:0x232133});let last='';
+ function setStyle(mode,ink){const spec=styleSpec(mode),key=mode+Boolean(ink);if(key===last)return;last=key;restore();if(spec.toon){const cache=new Map();const convert=m=>{if(cache.has(m))return cache.get(m);const c=m.color?.clone()||new T.Color(0xffffff);if(spec.mono){const y=.2126*c.r+.7152*c.g+.0722*c.b;c.setRGB(y,y,y);}const mat=new T.MeshToonMaterial({color:c,map:spec.texture?m.map||null:null,gradientMap:ramp,side:m.side,opacity:m.opacity,transparent:m.transparent,alphaTest:m.alphaTest,depthWrite:m.depthWrite,vertexColors:spec.texture&&m.vertexColors});generated.add(mat);cache.set(m,mat);return mat;};for(const i of items)i.mesh.material=Array.isArray(i.original)?i.original.map(convert):convert(i.original);}
+ if(spec.toon&&ink&&!lines.length)for(const i of items){const l=new T.LineSegments(new T.EdgesGeometry(i.mesh.geometry,32),edge);i.mesh.add(l);lines.push(l);}for(const l of lines)l.visible=spec.toon&&Boolean(ink);}
+ return {group,size:{x:size.x,y:size.y,z:size.z},name,setStyle,dispose};
+ }catch(e){dispose();throw e;}
+}
