@@ -1,5 +1,5 @@
-MANGA WORLD v0.1.18 - Real Building Shape Engine
-Base: v0.1.17. Replace index.html, world3d.mjs and README.txt.
-Preserves source building-part type, vertical interval (min_height/min_floor), and explicitly tagged gabled/hipped rectangular roofs with known height and roof_height. Ridge orientation inferred from long side unless along/across specified; explicit directional tags, clipped/complex shapes fall back to flat. Linked ground-level parts with known heights subtract from flat/unspecified parent footprint when parent ID available. Unlinked or elevated overlapping parts may still overlap; ground collision remains conservative. No photo reconstruction. Existing controls and weather unchanged.
-Test on iPad: select area, fetch, build 3D, enable Real Shape, tap building. Inspect roof and base metadata.
-Data: Overture Maps Foundation, OpenStreetMap contributors; see existing app attributions.
+MANGA WORLD v0.1.19 - True Form Manga Stylization
+Base: v0.1.18. Replace index.html, world3d.mjs, README.txt.
+Build 3D, enable Real Shape, choose Manga Color or B&W. In Real Shape panel, choose original/light/balanced/strong and none/dot screentone/hatching. Changes lighting ramp, existing ink contrast/opacity and procedural material patterns on buildings. Original restores v0.1.18 material styling. Low quality or art off disables the new texture pattern, not toon lighting/ink. Patterns are artistic, not photographed facade detail. No mesh displacement, added walls or modified building/roof dimensions; secondary UVs only. Existing weather, walking, camera and map data retained. Textures are locally generated, cached, disposed on world reset. No Cloudflare update.
+Validation: Node syntax and 443 profile and regression assertions/combinations; static comparison of geometry/camera, UI ID references and pure profile checks. Actual WebGL render and iPad interaction not tested here.
+Data credits: Overture Maps Foundation; OpenStreetMap contributors; existing app attributions remain.
