@@ -1,3 +1,14 @@
-MANGA WORLD v0.1.31 - Real World Visual Reference Engine
-PATCH from accepted v0.1.30. Upload index.html, visual-reference.mjs, README.txt to the same GitHub Pages root; keep ALL other files. No Cloudflare changes.
-Create a city, enable Real Shape, use orbit view and tap a building. In its photo reference section, select radius 100/250/500 m and search Wikimedia Commons. Sends only the selected building coordinate on explicit search. Images with supported license metadata (CC BY, CC BY-SA, CC0 or public domain) and supported raster format are displayed as candidates, not verified building matches. Open the source file and license, verify identity and all rights, then confirm the reference. Record roof/facade observations manually. Max 16 candidates from 20 search results, 30 confirmed references per city; session only. New city/reset clears references. Search failure/cancellation does not alter the city. Image coordinates may refer to camera location. No AI recognition, automatic reconstruction, or geometry changes. Existing local photo workflow remains available. No use of Google imagery. Network and iPad rendering not verified.
+MANGA WORLD v0.1.32 — Architectural Detail Analysis
+PATCH only; requires v0.1.31 and all its earlier dependencies.
+Upload index.html and README.txt to the repository root. Do not remove existing files.
+No Cloudflare changes. Open https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.32
+
+1. Build a city; enable Real Shape; select a building in orbit view.
+2. Import a local JPEG/PNG/WebP or confirm a Commons reference in the existing tools.
+3. In Architectural Detail Analysis choose the image source. Choose roof/window/door/wall and tap two opposite corners to mark a rectangle. Repeat as required.
+4. For local photos only, each rectangle has an approximate mean RGB color (opaque pixels). Remote Commons previews are not sampled. Set roof type, material and notes manually.
+5. Delete a rectangle, undo, or clear all. Export JSON without image bytes. Coordinates are normalized image coordinates, not dimensions or world coordinates.
+6. Verify that switching buildings and image sources does not mix annotations, and that old map, camera and walking functions still work.
+
+Observations are session-only per image, lost when the reference is replaced/deleted or the city/page is reset. Maximum 40 marks per image. No AI detection, automatic geometry editing, external upload, or verified material recognition. Existing visual-reference.mjs and 3D engine remain unchanged.
+QA: Node syntax check of both inline JS scripts; 21 mock-DOM/logic assertions passed; 220 unique HTML IDs; ZIP integrity verified. Real Commons, PNG/photo rendering, WebGL, JSON download and iPad touch not tested in this release environment.
