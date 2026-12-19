@@ -1,8 +1,10 @@
-MANGA WORLD v0.1.38 - VIS-05 AI Multi-view Building Analysis
-Base: v0.1.37. PATCH: index.html and README.txt only. Keep all other files.
-Test after GitHub Pages deployment: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.38
-Commit: MANGA WORLD v0.1.38 - AI Multi-view Building Analysis VIS-05
-No Cloudflare update needed: keep the v0.1.37 manga-world-vision Worker, AI binding and secret. Health remains v0.1.37.
-Open AI Vision, scroll to section 4. Choose 2-5 photos of the same building, labelled front/back/left/right/roof. Confirm identity and labels, then confirm transfer. Photos are resized locally, maximum 12 MB source per photo; identical resized JPEGs are rejected. One sequential existing /analyze request per selected photo, maximum five, may consume quota. Cancelling stops future requests; already sent requests may consume quota. A 401/403/429/503 stops the remaining batch. Partial results remain exportable. No image or secret in the JSON export. Clear or replace any photo to invalidate the report. Session data is temporary; reload clears it.
-Roof and floor ranges are compared across usable observations with medium/high model confidence. Disjoint ranges or differing roof types are flagged, not resolved. Overlapping ranges are reported as consistent estimates, not measurements. Facade, counts and components remain per-view; never sum counts across views. No automatic same-building recognition, geometric reconstruction or map linking in this phase.
-QA: Node syntax check all 4 inline scripts; 278 unique IDs; map/model scripts unchanged. Headless Chromium with network mocked: duplicate rejection, explicit same-building confirmation, two sequential requests, roof/floor conflicts, JSON export, 401 stop, cancellation and reset passed. Real AI, live map/3D and iPad remain to be tested.
+MANGA WORLD v0.1.39 | GFX-01 MANGA LIGHTING & SKY
+Base: v0.1.38 (user accepted). AI Vision VIS-06 through VIS-12 paused, retained without modifications.
+
+Upload only index.html and world3d.mjs and this README.txt to your existing GitHub Pages root. Keep all previous files. No Cloudflare Worker or Token changes.
+Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.39
+Commit: MANGA WORLD v0.1.39 - Manga Lighting and Sky GFX-01
+
+New: three art profiles (classic, soft/default, film), gradient sky for medium/high with art enabled, coordinated ambient/sun colors and fog, separate day/sunset/night and grayscale palettes. Classic retains prior lighting, with corrected fog color. Low, data mode and art disabled bypass new profile. One sky sphere, 32x256 reusable canvas texture, no external requests. Sky also follows camera during screenshot and comparison renders. Existing geometry and movement unchanged.
+
+Actual tests: node syntax (world3d and 4 inline scripts); 327 art-profile cases; 280 unique HTML IDs; AI panels identical; isolated graphics controls in Chromium (6 states); ZIP integrity. No full 3D/WebGL or iPad testing; visual quality and performance require user acceptance. No new AI analysis or Worker deployment.
