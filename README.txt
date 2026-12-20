@@ -1,10 +1,6 @@
-MANGA WORLD v0.1.39 | GFX-01 MANGA LIGHTING & SKY
-Base: v0.1.38 (user accepted). AI Vision VIS-06 through VIS-12 paused, retained without modifications.
-
-Upload only index.html and world3d.mjs and this README.txt to your existing GitHub Pages root. Keep all previous files. No Cloudflare Worker or Token changes.
-Test: https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.39
-Commit: MANGA WORLD v0.1.39 - Manga Lighting and Sky GFX-01
-
-New: three art profiles (classic, soft/default, film), gradient sky for medium/high with art enabled, coordinated ambient/sun colors and fog, separate day/sunset/night and grayscale palettes. Classic retains prior lighting, with corrected fog color. Low, data mode and art disabled bypass new profile. One sky sphere, 32x256 reusable canvas texture, no external requests. Sky also follows camera during screenshot and comparison renders. Existing geometry and movement unchanged.
-
-Actual tests: node syntax (world3d and 4 inline scripts); 327 art-profile cases; 280 unique HTML IDs; AI panels identical; isolated graphics controls in Chromium (6 states); ZIP integrity. No full 3D/WebGL or iPad testing; visual quality and performance require user acceptance. No new AI analysis or Worker deployment.
+MANGA WORLD v0.1.40 | GFX-02 Shadow & Depth
+Base: v0.1.39a. PATCH only: index.html, world3d.mjs, README.txt. Keep all other deployed files.
+Upload all 3 files to GitHub, commit, then open ?v=0.1.40. No Cloudflare changes.
+In 3D choose color/mono and enable manga effects; choose contact depth off/normal/strong.
+Contact shading follows outer building footprints and decorative tree positions. Approximate only; not ambient occlusion or measured shadows. Geometry budget 24,000 vertices; low quality uses reduced opacity, existing directional shadow map remains disabled. Terrain/other surfaces can occlude decals. Off restores prior look. No changes to actual building geometry, traffic, AI Vision or camera.
+Check on iPad: create city, switch contact depth, day/sunset/night, monochrome, terrain, detail toggle, original data mode, camera, traffic, labels, compare and AI menu.
