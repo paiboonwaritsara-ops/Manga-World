@@ -1,6 +1,3 @@
-MANGA WORLD v0.1.40 | GFX-02 Shadow & Depth
-Base: v0.1.39a. PATCH only: index.html, world3d.mjs, README.txt. Keep all other deployed files.
-Upload all 3 files to GitHub, commit, then open ?v=0.1.40. No Cloudflare changes.
-In 3D choose color/mono and enable manga effects; choose contact depth off/normal/strong.
-Contact shading follows outer building footprints and decorative tree positions. Approximate only; not ambient occlusion or measured shadows. Geometry budget 24,000 vertices; low quality uses reduced opacity, existing directional shadow map remains disabled. Terrain/other surfaces can occlude decals. Off restores prior look. No changes to actual building geometry, traffic, AI Vision or camera.
-Check on iPad: create city, switch contact depth, day/sunset/night, monochrome, terrain, detail toggle, original data mode, camera, traffic, labels, compare and AI menu.
+MANGA WORLD v0.1.41 | GFX-03 Building Textures
+Base v0.1.40. PATCH only: index.html, world3d.mjs, manga-textures.mjs, README.txt. Upload all four and keep other deployed files. No Cloudflare changes.
+In 3D choose color or mono, balanced/high graphics, manga effects and material textures on. Choose classic, painted (default), or ink. Painted atlas adds illustrative mortar, plank grain, glass highlights, concrete, metal and roof patterns. Ink boosts contrast. Distant pattern fades to limit aliasing. Low/data modes retain existing behavior. Switching off the categorized material atlas retains basic textures, as before. No changes to actual building geometry, camera, AI, or traffic. Materials and weathering are illustrative, not verified from photos. Test on iPad, especially close/far zoom and graphics toggles.
