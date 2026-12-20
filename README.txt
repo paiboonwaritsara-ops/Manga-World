@@ -1,3 +1,6 @@
-MANGA WORLD v0.1.41 | GFX-03 Building Textures
-Base v0.1.40. PATCH only: index.html, world3d.mjs, manga-textures.mjs, README.txt. Upload all four and keep other deployed files. No Cloudflare changes.
-In 3D choose color or mono, balanced/high graphics, manga effects and material textures on. Choose classic, painted (default), or ink. Painted atlas adds illustrative mortar, plank grain, glass highlights, concrete, metal and roof patterns. Ink boosts contrast. Distant pattern fades to limit aliasing. Low/data modes retain existing behavior. Switching off the categorized material atlas retains basic textures, as before. No changes to actual building geometry, camera, AI, or traffic. Materials and weathering are illustrative, not verified from photos. Test on iPad, especially close/far zoom and graphics toggles.
+MANGA WORLD v0.1.43 | GFX-05 Road & Sidewalk
+อัปโหลด index.html, world3d.mjs, README.txt ทับ v0.1.42 โดยเก็บไฟล์อื่นไว้ทั้งหมด ไม่ต้องแก้ Worker
+เลือกมังงะสีหรือขาวดำ เปิดเอฟเฟกต์ คุณภาพสมดุลหรือสูง แล้วเลือกถนนและทางเท้ามังงะ: แบบเดิม / พื้นผิว / รายละเอียดริมถนน
+เปิดรายละเอียดและเส้นจราจรเพื่อเห็นทางม้าลายจำลองเมื่อมีจุดเหมาะสม; ไม่ใช่ข้อมูลทางม้าลายจริง
+จำกัดฟุตบาท 1200 ช่วง ทางม้าลาย 24 จุด และชิ้นส่วนรวม 1800 ชิ้น ไม่เปลี่ยนแนวถนนหรือเส้นทางรถเดิม
+ทดสอบหลังอัปโหลด https://paiboonwaritsara-ops.github.io/Manga-World/?v=0.1.43
